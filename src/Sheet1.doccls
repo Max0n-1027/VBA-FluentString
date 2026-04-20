@@ -1,0 +1,41 @@
+﻿Option Explicit
+
+Sub a()
+    Dim str As New FluentString
+    str = "abc"
+    ' Debug.Print str
+    Debug.Print str.CharAt(1)
+    Debug.Print str.CharCodeAt(2)
+    Debug.Print str.Concat("de", "f")
+    
+    Debug.Print str.CompareTo("ABC", vbBinaryCompare)
+    Debug.Print str.CompareTo("abc", vbBinaryCompare)
+    
+    Debug.Print str.EndsWith("c")
+    
+    Debug.Print str.SetValue("Hello World! {0} {1}").Format("ryo", Now)
+    
+    Debug.Print str.Includes("ab")
+    
+    Debug.Print str.IndexOf("b")
+    
+    Debug.Print str.Join(";", "abc", "hoge")
+    
+    Debug.Print str.LastIndexOf("c")
+    
+    Debug.Print str.PadEnd("10", "@")
+    
+    Debug.Print str.PadStart("10", "@")
+    
+    Debug.Print str.Repeat(3)
+    
+    str = "abcabc"
+    Debug.Print str.Replace("b", "z")
+    Debug.Print str.ReplaceAll("b", "z")
+End Sub
+
+Sub b()
+    Dim str As New FluentString
+    str = "Hello"
+    
+End Sub
