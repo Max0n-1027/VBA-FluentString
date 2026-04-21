@@ -1,74 +1,161 @@
 Attribute VB_Name = "TestFluentString"
 '@TestModule
-
-'@Folder "Tests"p
-
 Option Explicit
 Option Private Module
 
-Private SUT As FluentString ' System Under Test
-
-Private Assert As Object
-Private Fakes As Object
-Private Mocks As Object
+Private Assert As Rubberduck.AssertClass
 
 '@ModuleInitialize
-Private Sub ModuleInitialize()
-    'this method runs once per module.
+Public Sub ModuleInitialize()
     Set Assert = CreateObject("Rubberduck.AssertClass")
-    Set Fakes = CreateObject("Rubberduck.FakesProvider")
-    Set Mocks = CreateObject("Rubberduck.MockProvider")
-End Sub
-
-'@ModuleCleanup
-Private Sub ModuleCleanup()
-    'this method runs once per module.
-    Set Assert = Nothing
-    Set Fakes = Nothing
-    Set Mocks = Nothing
-End Sub
-
-'@TestInitialize
-Private Sub TestInitialize()
-    Set SUT = New FluentString
-End Sub
-
-'@TestCleanup
-Private Sub TestCleanup()
-    Set SUT = Nothing
 End Sub
 
 '@TestMethod
-Public Sub Value_GetSet()
-    SUT.Value = "Hello"
-    
-    Assert.AreEqual "Hello", SUT.Value
+Public Sub IndexOf_Basic()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("hello")
+
+    Assert.AreEqual 0, s.IndexOf("h")
+    Assert.AreEqual 4, s.IndexOf("o")
+    Assert.AreEqual -1, s.IndexOf("x")
 End Sub
 
 '@TestMethod
-Public Sub Length_ReturnsCorrect()
-    SUT.Value = "Hello"
-    
-    Assert.AreEqual 5, SUT.Length
+Public Sub Includes_CompareMode()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("Hello")
+
+    Assert.IsFalse s.Includes("hello")
+    Assert.IsTrue s.Includes("hello", 0, vbTextCompare)
 End Sub
 
 '@TestMethod
-Public Sub CharAt_ReturnsCorrectCharacter()
-    SUT.Value = "ABC"
-    
-    Assert.AreEqual "A", SUT.CharAt(0)
+Public Sub LastIndexOf_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("ababa")
+
+    Assert.AreEqual 4, s.LastIndexOf("a")
+    Assert.AreEqual 2, s.LastIndexOf("a", 3)
 End Sub
 
 '@TestMethod
-Public Sub CharCodeAt_Valid()
-    SUT.Value = "ABC"
-    
-    Assert.AreEqual AscW("B"), SUT.CharCodeAt(1)
+Public Sub Replace_CompareMode()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("Hello")
+
+    Assert.AreEqual "Hello", s.Replace("h", "X").Value
+    Assert.AreEqual "Xello", s.Replace("h", "X", False, vbTextCompare).Value
 End Sub
 
 '@TestMethod
-Public Sub CharCodeAt_OutOfRange()
-    SUT.Value = "ABC"
+Public Sub Slice_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("abcdef")
+
+    Assert.AreEqual "def", s.Slice(3).Value
+    Assert.AreEqual "def", s.Slice(-3).Value
+    Assert.AreEqual "cd", s.Slice(2, 4).Value
+    Assert.AreEqual "", s.Slice(-2, 4).Value
+End Sub
+
+'@TestMethod
+Public Sub Split_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("a,b,c,d")
+
+    Dim arr() As String
+
+    arr = s.Split(",")
+    Assert.AreEqual CLng(4), CLng(UBound(arr) + 1)
+    Assert.AreEqual "a", arr(0)
+    Assert.AreEqual "d", arr(3)
     
-    Assert.AreEqual -1, SUT.CharCodeAt(99)
+    arr = s.Split(",", 2)
+    Assert.AreEqual CLng(2), CLng(UBound(arr) + 1)
+    Assert.AreEqual "a", arr(0)
+    Assert.AreEqual "b,c,d", arr(1)
+End Sub
+
+'@TestMethod
+Public Sub StartsWith_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("abcdef")
+    
+    Assert.IsTrue s.StartsWith("abc")
+    Assert.IsTrue s.StartsWith("abc", 0, vbBinaryCompare)
+    Assert.IsFalse s.StartsWith("ABC", 0, vbBinaryCompare)
+    Assert.IsTrue s.StartsWith("bcd", 1, vbBinaryCompare)
+End Sub
+
+'@TestMethod
+Public Sub SubString_Test()
+    Dim s As FluentString: Set s = FluentString.SetValue("Mozilla")
+    Assert.AreEqual "M", s.SubString(0, 1).Value
+    Assert.AreEqual "M", s.SubString(1, 0).Value
+    Assert.AreEqual "Mozill", s.SubString(0, 6).Value
+    
+    Assert.AreEqual "lla", s.SubString(4).Value
+    Assert.AreEqual "lla", s.SubString(4, 7).Value
+    Assert.AreEqual "lla", s.SubString(7, 4).Value
+    
+    Assert.AreEqual "Mozilla", s.SubString(0, 7).Value
+    Assert.AreEqual "Mozilla", s.SubString(0, 10).Value
+End Sub
+
+'@TestMethod
+Public Sub ToCharCode_Test()
+    Dim chrs As Variant: chrs = FluentString.SetValue("ABC").ToCharArray
+    Assert.AreEqual CLng(2), UBound(chrs)
+    Assert.AreEqual "A", CStr(chrs(0))
+    Assert.AreEqual "B", CStr(chrs(1))
+    Assert.AreEqual "C", CStr(chrs(2))
+End Sub
+
+'@TestMethod
+Public Sub ToCharCodeArray_Test()
+    Dim chrs As Variant: chrs = FluentString.SetValue("ABC").ToCharCodeArray
+    Assert.AreEqual CLng(2), UBound(chrs)
+    Assert.AreEqual CLng(65), CLng(chrs(0))
+    Assert.AreEqual CLng(66), CLng(chrs(1))
+    Assert.AreEqual CLng(67), CLng(chrs(2))
+End Sub
+
+'@TestMethod
+Public Sub ToLowerCase_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("ABC")
+
+    Assert.AreEqual "abc", s.ToLowerCase.Value
+End Sub
+
+'@TestMethod
+Public Sub ToUpperCase_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("abc")
+
+    Assert.AreEqual "ABC", s.ToUpperCase.Value
+End Sub
+
+'@TestMethod
+Public Sub Trim_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("  abc  ")
+
+    Assert.AreEqual "abc", s.Trim.Value
+End Sub
+
+'@TestMethod
+Public Sub TrimEnd_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("  abc  ")
+
+    Assert.AreEqual "  abc", s.TrimEnd.Value
+End Sub
+
+'@TestMethod
+Public Sub TrimStart_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("  abc  ")
+
+    Assert.AreEqual "abc  ", s.TrimStart.Value
 End Sub

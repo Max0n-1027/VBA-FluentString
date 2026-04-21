@@ -7,10 +7,11 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-'@Folder("Ryoyoshizawa")
+'@Folder("RyoYoshizawa")
 '@PredeclaredId
 Option Explicit
 Private mstr As String
+
 
 '@DefaultMember
 Public Property Get Value() As String
@@ -46,13 +47,16 @@ Public Function Concat(ParamArray Args() As Variant) As FluentString
     Set Concat = Me.SetValue(res)
 End Function
 
-Public Function CompareTo(ByVal Target As String, Optional compareMode As VbCompareMethod = VbCompareMethod.vbBinaryCompare) As Long
-    CompareTo = VBA.StrComp(mstr, Target, compareMode)
+Public Function CompareTo(ByVal target As String, Optional CompareMode As VbCompareMethod = VbCompareMethod.vbBinaryCompare) As Long
+    CompareTo = VBA.StrComp(mstr, target, CompareMode)
 End Function
 
-Function EndsWith(ByVal SearchString As String, Optional ByVal Length As Long = -1) As Boolean
+Public Function EndsWith(ByVal SearchString As String, _
+                         Optional ByVal Length As Long = -1, _
+                         Optional ByVal CompareMode As VbCompareMethod = vbBinaryCompare) As Boolean
+
     Dim effectiveLength As Long
-    If Length > 0 Then
+    If Length >= 0 Then
         effectiveLength = Length
     Else
         effectiveLength = Len(mstr)
@@ -63,10 +67,13 @@ Function EndsWith(ByVal SearchString As String, Optional ByVal Length As Long = 
         Exit Function
     End If
 
-    Dim startPos As Long: startPos = effectiveLength - Len(SearchString) + 1
-    Dim SubString As String: SubString = Mid$(mstr, startPos, Len(SearchString))
+    Dim StartPos As Long
+    StartPos = effectiveLength - Len(SearchString) + 1
 
-    EndsWith = (SubString = SearchString)
+    Dim subStr As String
+    subStr = Mid$(mstr, StartPos, Len(SearchString))
+
+    EndsWith = (StrComp(subStr, SearchString, CompareMode) = 0)
 End Function
 
 Public Function Format(ParamArray Args() As Variant) As FluentString
@@ -77,11 +84,9 @@ Public Function Format(ParamArray Args() As Variant) As FluentString
     
     ' 正規表現拡張: {index[,alignment][:format]}
     Dim regex As Object: Set regex = CreateObject("VBScript.RegExp")
-    With regex
-        .Global = True
-        .IgnoreCase = False
-        .Pattern = "\{(\d+)(?:,(-?\d+))?(?:\:([^}]+))?\}"
-    End With
+    regex.Pattern = "\{(\d+)(?:,(-?\d+))?(?:\:([^}]+))?\}"
+    regex.IgnoreCase = False
+    regex.Global = True
     
     Dim matches As Object: Set matches = regex.Execute(res)
         
@@ -103,7 +108,11 @@ Public Function Format(ParamArray Args() As Variant) As FluentString
         Dim formatted As String
         If fmtSpec <> "" Then
             On Error Resume Next
-            formatted = VBA.Format(raw, fmtSpec)
+            If IsNumeric(raw) Or IsDate(raw) Then
+                formatted = VBA.Format(raw, fmtSpec)
+            Else
+                formatted = raw
+            End If
             If Err.Number <> 0 Then
                 Err.Clear
                 formatted = raw
@@ -138,12 +147,20 @@ Public Function Format(ParamArray Args() As Variant) As FluentString
     Set Format = Me.SetValue(res)
 End Function
 
-Public Function Includes(ByVal Search As String, Optional ByVal start As Long = 0, Optional ByVal compareMode As VbCompareMethod) As Boolean
-    Dim Position As Long: Position = InStr(start + 1, mstr, ParseVal(Search), compareMode)
+Public Function Includes(ByVal Search As String, _
+                         Optional ByVal start As Long = 0, _
+                         Optional ByVal CompareMode As VbCompareMethod = vbBinaryCompare) As Boolean
+                         
+    Dim Position As Long
+    Position = InStr(start + 1, mstr, ParseVal(Search), CompareMode)
+    
     Includes = (Position > 0)
 End Function
 
-Public Function IndexOf(ByVal Search As String, Optional ByVal start As Long = 0, Optional ByVal compareMode As VbCompareMethod) As Long
+Public Function IndexOf(ByVal Search As String, _
+                        Optional ByVal start As Long = 0, _
+                        Optional ByVal CompareMode As VbCompareMethod = vbBinaryCompare) As Long
+
     Dim textLength As Long: textLength = Len(mstr)
 
     If start >= textLength Then
@@ -153,10 +170,11 @@ Public Function IndexOf(ByVal Search As String, Optional ByVal start As Long = 0
 
     If start < 0 Then start = 0
 
-    Dim Position As Long: Position = InStr(start + 1, mstr, ParseVal(Search), compareMode)
+    Dim Position As Long
+    Position = InStr(start + 1, mstr, ParseVal(Search), CompareMode)
 
     If Position > 0 Then
-        IndexOf = Position
+        IndexOf = Position - 1
     Else
         IndexOf = -1
     End If
@@ -172,22 +190,27 @@ Public Function Join(ByVal Separator As String, ParamArray Args()) As FluentStri
     Set Join = Me.SetValue(res)
 End Function
 
-Public Function LastIndexOf(ByVal Search As Variant, Optional ByVal startPos As Long = -1) As Long
+Public Function LastIndexOf(ByVal Search As Variant, _
+                            Optional ByVal StartPos As Long = -1, _
+                            Optional ByVal CompareMode As VbCompareMethod = vbBinaryCompare) As Long
+
     Search = ParseVal(Search)
+    
     If Len(Search) = 0 Then
         LastIndexOf = -1
         Exit Function
     End If
 
     Dim maxPos As Long
-    If startPos < 0 Or startPos > Len(mstr) - 1 Then
+    If StartPos < 0 Or StartPos > Len(mstr) - 1 Then
         maxPos = Len(mstr) - Len(Search)
     Else
-        maxPos = startPos
+        maxPos = StartPos
     End If
 
-    Dim i As Long: For i = maxPos To 0 Step -1
-        If Mid(mstr, i + 1, Len(Search)) = Search Then
+    Dim i As Long
+    For i = maxPos To 0 Step -1
+        If StrComp(Mid$(mstr, i + 1, Len(Search)), Search, CompareMode) = 0 Then
             LastIndexOf = i
             Exit Function
         End If
@@ -196,16 +219,17 @@ Public Function LastIndexOf(ByVal Search As Variant, Optional ByVal startPos As 
     LastIndexOf = -1
 End Function
 
-Public Function Match(ByVal Pattern As String, Optional ByVal IgnoreCase As Boolean = False) As String()
+Public Function Match(ByVal Pattern As String, _
+                      Optional ByVal IgnoreCase As Boolean = False) As String()
     Dim regex As Object: Set regex = CreateObject("VBScript.RegExp")
     regex.Pattern = Pattern
-    regex.Global = True
     regex.IgnoreCase = IgnoreCase
+    regex.Global = True
 
     Dim matches As Object: Set matches = regex.Execute(mstr)
     Dim res() As String
     If matches.Count = 0 Then
-        Match = Null
+        Match = Array()
     Else
         ReDim res(matches.Count - 1)
         Dim i As Long: For i = 0 To matches.Count - 1
@@ -238,7 +262,7 @@ End Function
 
 Public Function PadStart(ByVal TargetLength As Long, Optional ByVal PadString As String = " ") As FluentString
     If TargetLength <= Len(mstr) Then
-        PadStart = mstr
+        Set PadStart = Me.SetValue(mstr)
         Exit Function
     End If
 
@@ -264,7 +288,11 @@ Private Function ParseVal(ByVal inputVar As Variant) As String
     End If
 
     If VarType(inputVar) = vbObject Then
-        ParseVal = TypeName(inputVar)
+        If TypeOf inputVar Is FluentString Then
+            ParseVal = inputVar.Value
+        Else
+            ParseVal = TypeName(inputVar)
+        End If
         Exit Function
     End If
 
@@ -289,15 +317,22 @@ Public Function Repeat(ByVal Count As Long) As FluentString
     Set Repeat = Me.SetValue(res)
 End Function
 
-Public Function Replace(ByVal Pattern As String, ByVal Replacement As String, Optional ByVal UseRegex As Boolean = False, Optional ByVal IgnoreCase As Boolean = True) As FluentString
+Public Function Replace(ByVal Pattern As String, _
+                        ByVal Replacement As String, _
+                        Optional ByVal UseRegex As Boolean = False, _
+                        Optional ByVal CompareMode As VbCompareMethod = vbBinaryCompare) As FluentString
+
     If UseRegex Then
         Dim regex As Object: Set regex = CreateObject("VBScript.RegExp")
         regex.Pattern = Pattern
         regex.Global = False
-        regex.IgnoreCase = IgnoreCase
+        regex.IgnoreCase = (CompareMode = vbTextCompare)
+        
         Set Replace = Me.SetValue(regex.Replace(mstr, Replacement))
     Else
-        Dim pos As Long: pos = InStr(1, mstr, Pattern, vbBinaryCompare)
+        Dim pos As Long
+        pos = InStr(1, mstr, Pattern, CompareMode)
+
         If pos > 0 Then
             Set Replace = Me.SetValue(Left$(mstr, pos - 1) & Replacement & Mid$(mstr, pos + Len(Pattern)))
         Else
@@ -306,18 +341,22 @@ Public Function Replace(ByVal Pattern As String, ByVal Replacement As String, Op
     End If
 End Function
 
-Public Function ReplaceAll(ByVal Pattern As String, ByVal Replacement As String, Optional UseRegex As Boolean = False, Optional ByVal IgnoreCase As Boolean = True) As FluentString
+Public Function ReplaceAll(ByVal Pattern As String, _
+                           ByVal Replacement As String, _
+                           Optional UseRegex As Boolean = False, _
+                           Optional ByVal IgnoreCase As Boolean = True) As FluentString
     If UseRegex Then
         Dim regex As Object: Set regex = CreateObject("VBScript.RegExp")
         regex.Pattern = Pattern
-        regex.Global = True
         regex.IgnoreCase = IgnoreCase
+        regex.Global = True
+        
         Set ReplaceAll = Me.SetValue(regex.Replace(mstr, Replacement))
     Else
         If IgnoreCase Then
-            Set ReplaceAll = Me.SetValue(VBA.Replace(mstr, Pattern, Replacement, 1, -1, vbBinaryCompare))
-        Else
             Set ReplaceAll = Me.SetValue(VBA.Replace(mstr, Pattern, Replacement, 1, -1, vbTextCompare))
+        Else
+            Set ReplaceAll = Me.SetValue(VBA.Replace(mstr, Pattern, Replacement, 1, -1, vbBinaryCompare))
         End If
     End If
 End Function
@@ -326,13 +365,14 @@ Public Function Reverse() As FluentString
     Set Reverse = Me.SetValue(VBA.StrReverse(mstr))
 End Function
 
-Public Function Search(ByVal Pattern As String, Optional IgnoreCase As Boolean = True) As Long
+Public Function Search(ByVal Pattern As String, _
+                       Optional ByVal IgnoreCase As Boolean = False) As Long
+
     Dim regex As Object: Set regex = CreateObject("VBScript.RegExp")
     regex.Pattern = Pattern
-    regex.Global = False
     regex.IgnoreCase = IgnoreCase
-    regex.MultiLine = False
-    
+    regex.Global = False
+
     If regex.Test(mstr) Then
         Search = regex.Execute(mstr)(0).FirstIndex
     Else
@@ -345,35 +385,53 @@ Public Function SetValue(Optional ByVal val As String = "") As FluentString
     SetValue.Value = val
 End Function
 
-Public Function Slice(Optional ByVal IndexStart As Long = 0, Optional ByVal IndexEnd As Long = 0) As FluentString
-    Dim startPos As Long
+Public Function Slice(Optional ByVal IndexStart As Long = 0, Optional ByVal IndexEnd As Variant) As FluentString
+    Dim Length As Long
+    Length = Me.Length
+
+    Dim StartPos As Long
     Dim endPos As Long
-    
+
+    ' --- start ---
     If IndexStart < 0 Then
-        startPos = Me.Length + CLng(IndexStart)
+        StartPos = Length + IndexStart
+        If StartPos < 0 Then StartPos = 0
     Else
-        startPos = CLng(IndexStart)
+        If IndexStart > Length Then
+            StartPos = Length
+        Else
+            StartPos = IndexStart
+        End If
     End If
 
-    If IndexEnd <= 0 Then
-        endPos = Me.Length + CLng(IndexEnd)
+    ' --- end ---
+    If IsMissing(IndexEnd) Then
+        endPos = Length
     Else
-        endPos = CLng(IndexEnd)
+        Dim e As Long
+        e = CLng(IndexEnd)
+
+        If e < 0 Then
+            endPos = Length + e
+            If endPos < 0 Then endPos = 0
+        Else
+            If e > Length Then
+                endPos = Length
+            Else
+                endPos = e
+            End If
+        End If
     End If
 
-    If startPos < 0 Then startPos = 0
-    If endPos < 0 Then endPos = 0
-    If startPos > Me.Length Then startPos = Me.Length
-    If endPos > Me.Length Then endPos = Me.Length
-
-    If endPos <= startPos Then
+    ' --- 範囲チェック ---
+    If endPos <= StartPos Then
         Set Slice = Me.SetValue("")
     Else
-        Set Slice = Me.SetValue(Mid$(mstr, startPos + 1, endPos - startPos))
+        Set Slice = Me.SetValue(Mid$(mstr, StartPos + 1, endPos - StartPos))
     End If
 End Function
 
-Function Split(Optional ByVal Separator As String = "#Empty#", Optional Limit As Long = -1) As String()
+Public Function Split(Optional ByVal Separator As Variant, Optional Limit As Long = -1) As String()
     Dim res() As String
 
     Dim useLimit As Boolean: useLimit = False
@@ -388,12 +446,14 @@ Function Split(Optional ByVal Separator As String = "#Empty#", Optional Limit As
         End If
     End If
 
-    If Separator = "#Empty#" Then
+    If IsMissing(Separator) Then
         ReDim res(0)
         res(0) = mstr
         Split = res
         Exit Function
     End If
+    
+    Separator = CStr(Separator)
 
     If Separator = "" Then
         Dim i As Long
@@ -404,7 +464,10 @@ Function Split(Optional ByVal Separator As String = "#Empty#", Optional Limit As
             Next i
             res(maxParts - 1) = Mid$(mstr, maxParts)
         Else
-            ReDim res(0 To Me.Length - 1)
+        If Me.Length = 0 Then
+            Split = Array()
+            Exit Function
+        End If
             For i = 1 To Me.Length
                 res(i - 1) = Mid$(mstr, i, 1)
             Next i
@@ -414,16 +477,16 @@ Function Split(Optional ByVal Separator As String = "#Empty#", Optional Limit As
     End If
 
     Dim sepLength As Long: sepLength = Len(Separator)
-    Dim startPos As Long: startPos = 1
+    Dim StartPos As Long: StartPos = 1
     Dim Index As Long: Index = 0
 
     Do
         If useLimit And Index >= maxParts - 1 Then Exit Do
-        Dim pos As Long: pos = InStr(startPos, mstr, Separator)
+        Dim pos As Long: pos = InStr(StartPos, mstr, Separator)
         If pos > 0 Then
             ReDim Preserve res(Index)
-            res(Index) = Mid$(mstr, startPos, pos - startPos)
-            startPos = pos + sepLength
+            res(Index) = Mid$(mstr, StartPos, pos - StartPos)
+            StartPos = pos + sepLength
             Index = Index + 1
         Else
             Exit Do
@@ -431,12 +494,15 @@ Function Split(Optional ByVal Separator As String = "#Empty#", Optional Limit As
     Loop
 
     ReDim Preserve res(Index)
-    res(Index) = Mid$(mstr, startPos)
+    res(Index) = Mid$(mstr, StartPos)
 
     Split = res
 End Function
 
-Public Function StartsWith(ByVal Prefix As Variant, Optional Position As Long = 0) As Boolean
+Public Function StartsWith(ByVal Prefix As Variant, _
+                           Optional ByVal Position As Long = 0, _
+                           Optional ByVal CompareMode As VbCompareMethod = vbBinaryCompare) As Boolean
+
     Prefix = ParseVal(Prefix)
     Dim prefixLength As Long: prefixLength = Len(Prefix)
 
@@ -455,15 +521,50 @@ Public Function StartsWith(ByVal Prefix As Variant, Optional Position As Long = 
         Exit Function
     End If
 
-    StartsWith = (Mid$(mstr, Position + 1, prefixLength) = Prefix)
+    Dim target As String
+    target = Mid$(mstr, Position + 1, prefixLength)
+
+    StartsWith = (StrComp(target, Prefix, CompareMode) = 0)
 End Function
 
-Public Function SubString(ByVal Starts As Long, Optional ByVal Ends As Long = -1) As FluentString
-    If Ends = -1 Then
-        Set SubString = Me.SetValue(Mid$(mstr, Starts + 1))
+Public Function SubString(ByVal Starts As Long, Optional ByVal Ends As Variant) As FluentString
+    Dim Length As Long
+    Length = Me.Length
+
+    Dim s As Long, e As Long
+
+    ' --- start clamp ---
+    If Starts < 0 Then
+        s = 0
+    ElseIf Starts > Length Then
+        s = Length
     Else
-        Set SubString = Me.SetValue(Mid$(mstr, Starts + 1, Ends - Starts))
+        s = Starts
     End If
+
+    ' --- end ---
+    If IsMissing(Ends) Then
+        e = Length
+    Else
+        Dim tmp As Long
+        tmp = CLng(Ends)
+
+        If tmp < 0 Then
+            e = 0
+        ElseIf tmp > Length Then
+            e = Length
+        Else
+            e = tmp
+        End If
+    End If
+
+    ' --- swap ---
+    If s > e Then
+        Dim t As Long
+        t = s: s = e: e = t
+    End If
+
+    Set SubString = Me.SetValue(Mid$(mstr, s + 1, e - s))
 End Function
 
 Public Function ToCharArray() As String()
