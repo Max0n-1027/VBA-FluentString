@@ -70,7 +70,7 @@ Sub Example_Match()
     Dim fs As FluentString
     Set fs = FluentString.SetValue("abc123def456")
 
-    Dim arr() As String
+    Dim arr() As FluentString
     arr = fs.Match("\d+")
 
     Dim i As Long
@@ -123,7 +123,7 @@ Sub Example_Split()
     Dim fs As FluentString
     Set fs = FluentString.SetValue("a,b,c")
 
-    Dim arr() As String
+    Dim arr() As FluentString
     arr = fs.Split(",")
 
     Dim i As Long

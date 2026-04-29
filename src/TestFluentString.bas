@@ -48,6 +48,53 @@ Public Sub Replace_CompareMode()
 End Sub
 
 '@TestMethod
+Public Sub Replace_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("abcabc")
+
+    Assert.AreEqual "123abc", s.Replace("abc", "123").Value
+    Assert.AreEqual "123abc", s.Replace("abc", "123", False, True).Value
+    Assert.AreEqual "123abc", s.Replace("ABC", "123", False, True).Value
+    Assert.AreEqual "123abc", s.Replace("abc", "123", False, False).Value
+    Assert.AreEqual "abcabc", s.Replace("ABC", "123", False, False).Value
+    Assert.AreEqual "zbcabc", s.Replace("^[ac]", "z", True, False).Value
+    Assert.AreEqual "zbcabc", s.Replace("[ac]", "z", True, False).Value
+End Sub
+
+'@TestMethod
+Public Sub ReplaceAll_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("abcabc")
+
+    Assert.AreEqual "123123", s.ReplaceAll("abc", "123").Value
+    Assert.AreEqual "123123", s.ReplaceAll("abc", "123", False, True).Value
+    Assert.AreEqual "123123", s.ReplaceAll("ABC", "123", False, True).Value
+    Assert.AreEqual "123123", s.ReplaceAll("abc", "123", False, False).Value
+    Assert.AreEqual "abcabc", s.ReplaceAll("ABC", "123", False, False).Value
+    Assert.AreEqual "zbcabc", s.ReplaceAll("^[ac]", "z", True, False).Value
+    Assert.AreEqual "zbzzbz", s.ReplaceAll("[ac]", "z", True, False).Value
+End Sub
+
+'@TestMethod
+Public Sub Reverse_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("abcdef")
+
+    Assert.AreEqual "fedcba", s.Reverse.Value
+End Sub
+
+'@TestMethod
+Public Sub Search_Test()
+    Dim s As FluentString
+    Set s = FluentString.SetValue("abcdef")
+    
+    Assert.AreEqual CLng(0), CLng(s.Search("a"))
+    Assert.AreEqual CLng(0), CLng(s.Search("abc"))
+    Assert.AreEqual CLng(2), CLng(s.Search("cd"))
+    Assert.AreEqual CLng(-1), CLng(s.Search("dc"))
+End Sub
+
+'@TestMethod
 Public Sub Slice_Test()
     Dim s As FluentString
     Set s = FluentString.SetValue("abcdef")
@@ -63,7 +110,7 @@ Public Sub Split_Test()
     Dim s As FluentString
     Set s = FluentString.SetValue("a,b,c,d")
 
-    Dim arr() As String
+    Dim arr() As FluentString
 
     arr = s.Split(",")
     Assert.AreEqual CLng(4), CLng(UBound(arr) + 1)

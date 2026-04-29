@@ -12,7 +12,6 @@ Attribute VB_Exposed = False
 Option Explicit
 Private mstr As String
 
-
 '@DefaultMember
 Public Property Get Value() As String
 Attribute Value.VB_UserMemId = 0
@@ -220,20 +219,20 @@ Public Function LastIndexOf(ByVal Search As Variant, _
 End Function
 
 Public Function Match(ByVal Pattern As String, _
-                      Optional ByVal IgnoreCase As Boolean = False) As String()
+                      Optional ByVal IgnoreCase As Boolean = False) As FluentString()
     Dim regex As Object: Set regex = CreateObject("VBScript.RegExp")
     regex.Pattern = Pattern
     regex.IgnoreCase = IgnoreCase
     regex.Global = True
 
     Dim matches As Object: Set matches = regex.Execute(mstr)
-    Dim res() As String
+    Dim res() As FluentString
     If matches.Count = 0 Then
         Match = Array()
     Else
         ReDim res(matches.Count - 1)
         Dim i As Long: For i = 0 To matches.Count - 1
-            res(i) = matches.Item(i).Value
+            Set res(i) = FluentString.SetValue(matches.Item(i).Value)
         Next i
         Match = res
     End If
@@ -320,18 +319,23 @@ End Function
 Public Function Replace(ByVal Pattern As String, _
                         ByVal Replacement As String, _
                         Optional ByVal UseRegex As Boolean = False, _
-                        Optional ByVal CompareMode As VbCompareMethod = vbBinaryCompare) As FluentString
+                        Optional ByVal IgnoreCase As Boolean = True) As FluentString
 
     If UseRegex Then
         Dim regex As Object: Set regex = CreateObject("VBScript.RegExp")
         regex.Pattern = Pattern
         regex.Global = False
-        regex.IgnoreCase = (CompareMode = vbTextCompare)
+        regex.IgnoreCase = IgnoreCase
+        
         
         Set Replace = Me.SetValue(regex.Replace(mstr, Replacement))
     Else
         Dim pos As Long
-        pos = InStr(1, mstr, Pattern, CompareMode)
+        Dim compare As Long: compare = 0
+        If IgnoreCase Then
+            compare = 1
+        End If
+        pos = InStr(1, mstr, Pattern, compare)
 
         If pos > 0 Then
             Set Replace = Me.SetValue(Left$(mstr, pos - 1) & Replacement & Mid$(mstr, pos + Len(Pattern)))
@@ -431,8 +435,8 @@ Public Function Slice(Optional ByVal IndexStart As Long = 0, Optional ByVal Inde
     End If
 End Function
 
-Public Function Split(Optional ByVal Separator As Variant, Optional Limit As Long = -1) As String()
-    Dim res() As String
+Public Function Split(Optional ByVal Separator As Variant, Optional Limit As Long = -1) As FluentString()
+    Dim res() As FluentString
 
     Dim useLimit As Boolean: useLimit = False
     Dim maxParts As Long
@@ -448,7 +452,7 @@ Public Function Split(Optional ByVal Separator As Variant, Optional Limit As Lon
 
     If IsMissing(Separator) Then
         ReDim res(0)
-        res(0) = mstr
+        Set res(0) = FluentString.SetValue(mstr)
         Split = res
         Exit Function
     End If
@@ -460,16 +464,16 @@ Public Function Split(Optional ByVal Separator As Variant, Optional Limit As Lon
         If useLimit And maxParts < Me.Length Then
             ReDim res(0 To maxParts - 1)
             For i = 1 To maxParts - 1
-                res(i - 1) = Mid$(mstr, i, 1)
+                Set res(i - 1) = FluentString.SetValue(Mid$(mstr, i, 1))
             Next i
-            res(maxParts - 1) = Mid$(mstr, maxParts)
+            res(maxParts - 1) = FluentString.SetValue(Mid$(mstr, maxParts))
         Else
         If Me.Length = 0 Then
             Split = Array()
             Exit Function
         End If
             For i = 1 To Me.Length
-                res(i - 1) = Mid$(mstr, i, 1)
+                Set res(i - 1) = FluentString.SetValue(Mid$(mstr, i, 1))
             Next i
         End If
         Split = res
@@ -485,7 +489,7 @@ Public Function Split(Optional ByVal Separator As Variant, Optional Limit As Lon
         Dim pos As Long: pos = InStr(StartPos, mstr, Separator)
         If pos > 0 Then
             ReDim Preserve res(Index)
-            res(Index) = Mid$(mstr, StartPos, pos - StartPos)
+            Set res(Index) = FluentString.SetValue(Mid$(mstr, StartPos, pos - StartPos))
             StartPos = pos + sepLength
             Index = Index + 1
         Else
@@ -494,7 +498,7 @@ Public Function Split(Optional ByVal Separator As Variant, Optional Limit As Lon
     Loop
 
     ReDim Preserve res(Index)
-    res(Index) = Mid$(mstr, StartPos)
+    Set res(Index) = FluentString.SetValue(Mid$(mstr, StartPos))
 
     Split = res
 End Function
@@ -570,7 +574,7 @@ End Function
 Public Function ToCharArray() As String()
     Dim arr() As String: ReDim arr(Me.Length - 1)
     Dim i As Long: For i = 0 To Me.Length - 1
-        arr(i) = Mid(mstr, i + 1, 1)
+        arr(i) = Mid$(mstr, i + 1, 1)
     Next
     ToCharArray = arr
 End Function
